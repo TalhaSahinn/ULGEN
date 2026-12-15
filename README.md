@@ -7,8 +7,8 @@ Sistem, ortamdaki kamera verisini gerçek zamanlı işleyerek düşman (kırmız
 ## Ekip ve Görev Dağılımı
 Bu proje 4 kişilik bir ekip tarafından geliştirilmektedir. Görev dağılımı sistemin farklı modüllerine (Mekanik Tasarım, ROS Haberleşmesi, Motor Kontrolü ve Görüntü İşleme) ayrılmıştır.
 * **Görüntü İşleme & Hedef Tespiti:** Muhammed Talha Şahin (OpenCV, Renk Maskeleme, Merkez Koordinat Hesaplama)
-* **Taret Modeli & Gazebo Dünyası:** Berat (URDF/Xacro, meshler, pan-tilt eklemleri, ros_control)
-* **Taret Kontrolü:** Sinem (PID takip, durum makinesi, ortak mesajlar, ana launch dosyası)
+* **Taret Modeli, Dünya & Ölçüm:** Berat (taret modeli, Gazebo dünyası, ölçüm kaydı, tek komutla çalıştırma, koordinasyon)
+* **Takip ve Karar:** Sinem (görsel takip, durum makinesi: TARAMA / TAKIP / KILITLENDI)
 * **Hedef Hareketi & Test Senaryoları:** Semiha (Gazebo'da hareketli hedef, test senaryoları)
 
 ### Dosya sahipliği
@@ -17,9 +17,9 @@ Proje tek bir ROS paketidir (`project_ulgen`). Herkes yalnızca kendi dosyaları
 | Dosya / Klasör | Sorumlu |
 |---|---|
 | `scripts/dron_tespit.py` | Talha |
-| `urdf/ulgen_turret.urdf.xacro`, `meshes/`, `model_src/`, `tools/`, `worlds/`, `config/`, `rviz/`, `launch/turret_*.launch` | Berat |
-| `scripts/turret_controller.py`, `msg/`, ana launch dosyası | Sinem |
-| `scripts/target_mover.py`, `launch/target.launch` | Semiha |
+| `urdf/ulgen_turret.urdf.xacro`, `meshes/`, `model_src/`, `tools/`, `worlds/`, `config/`, `rviz/`, `launch/turret_*.launch`, `scripts/olcum_kaydi.py`, `launch/ulgen.launch`, `msg/` | Berat |
+| `scripts/takip_karar.py` | Sinem |
+| `scripts/drone_hareketi.py`, `launch/senaryo.launch` | Semiha |
 
 ## Kullanılan Teknolojiler
 * **İşletim Sistemi:** Ubuntu 20.04 (WSL/VirtualBox)
@@ -99,12 +99,12 @@ rosrun rqt_image_view rqt_image_view /turret/camera/image_raw
 | Topic | Tip | Yayınlayan → Dinleyen |
 |---|---|---|
 | `/turret/camera/image_raw` | sensor_msgs/Image | Gazebo → dron_tespit.py |
-| `/turret/target` | project_ulgen/TargetInfo | dron_tespit.py → turret_controller.py |
-| `/turret/pan_controller/command` | std_msgs/Float64 | turret_controller.py → Gazebo (+ = sola) |
-| `/turret/tilt_controller/command` | std_msgs/Float64 | turret_controller.py → Gazebo (+ = yukarı) |
-| `/turret/joint_states` | sensor_msgs/JointState | Gazebo → turret_controller.py |
-| `/turret/state` | std_msgs/String | turret_controller.py → herkes (TARAMA/TAKIP/KILITLENDI) |
-| `/gazebo/set_model_state` | gazebo_msgs/ModelState | target_mover.py → Gazebo (model adı: `hedef`) |
+| `/turret/target` | project_ulgen/TargetInfo | dron_tespit.py → takip_karar.py |
+| `/turret/pan_controller/command` | std_msgs/Float64 | takip_karar.py → Gazebo (+ = sola) |
+| `/turret/tilt_controller/command` | std_msgs/Float64 | takip_karar.py → Gazebo (+ = yukarı) |
+| `/turret/joint_states` | sensor_msgs/JointState | Gazebo → takip_karar.py |
+| `/turret/state` | std_msgs/String | takip_karar.py → herkes (TARAMA/TAKIP/KILITLENDI) |
+| `/gazebo/set_model_state` | gazebo_msgs/ModelState | drone_hareketi.py → Gazebo (model adı: `hedef`) |
 
 `TargetInfo` mesajı `msg/TargetInfo.msg` içinde tanımlıdır. Python'da: `from project_ulgen.msg import TargetInfo`
 
