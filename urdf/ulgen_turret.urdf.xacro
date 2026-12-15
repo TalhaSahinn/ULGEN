@@ -1,0 +1,177 @@
+<?xml version="1.0"?>
+<!--
+  ULGEN taret modeli (pan-tilt)
+  Linkler:  world -> base_link (sabit) -> pan_link (pan_joint, Z ekseni)
+            -> tilt_link (tilt_joint, Y ekseni; pozitif = namlu YUKARI; kamera bu linkin parcasi)
+            -> camera_link -> camera_optical_frame   (kamera namluya sabit)
+            -> muzzle_link (namlu ucu)
+  Olcek: GLB modeli ~17 cm. "scale" argumani ile buyutulur (varsayilan 10 => ~1.7 m).
+  Meshler model_src/ulgen_kamerali.glb dosyasindan tools/split_glb.py ile uretildi.
+-->
+<robot name="ulgen_turret" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:arg name="scale" default="10"/>
+  <xacro:property name="s" value="$(arg scale)"/>
+  <xacro:property name="PI" value="3.14159265"/>
+
+  <!-- Kutle (kg) -->
+  <xacro:property name="base_mass" value="50.0"/>
+  <xacro:property name="pan_mass"  value="20.0"/>
+  <xacro:property name="tilt_mass" value="4.0"/>
+
+  <!-- Kamera ayarlari (Talha kamerasindaki degerlerle esitlendi) -->
+  <xacro:property name="cam_width"  value="640"/>
+  <xacro:property name="cam_height" value="480"/>
+  <xacro:property name="cam_hfov"   value="1.3962634"/>   <!-- 80 derece (Talha kamerasi ile ayni) -->
+  <xacro:property name="cam_rate"   value="30"/>
+
+  <!-- Kutu atalet momenti: boyutlar olceklenmemis (GLB metresi) verilir -->
+  <xacro:macro name="box_inertial" params="m x y z cx cy cz">
+    <inertial>
+      <origin xyz="${cx*s} ${cy*s} ${cz*s}" rpy="0 0 0"/>
+      <mass value="${m}"/>
+      <inertia ixx="${m/12.0*((y*s)**2 + (z*s)**2)}" ixy="0" ixz="0"
+               iyy="${m/12.0*((x*s)**2 + (z*s)**2)}" iyz="0"
+               izz="${m/12.0*((x*s)**2 + (y*s)**2)}"/>
+    </inertial>
+  </xacro:macro>
+
+  <xacro:macro name="mesh_visual" params="file">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://project_ulgen/meshes/${file}" scale="${s} ${s} ${s}"/>
+      </geometry>
+    </visual>
+  </xacro:macro>
+
+  <!-- ============ LINKLER ============ -->
+  <link name="world"/>
+
+  <joint name="world_to_base" type="fixed">
+    <parent link="world"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Kaide (sabit) -->
+  <link name="base_link">
+    <xacro:mesh_visual file="base.dae"/>
+    <collision>
+      <origin xyz="0 0 ${0.0175*s}" rpy="0 0 0"/>
+      <geometry><cylinder radius="${0.035*s}" length="${0.035*s}"/></geometry>
+    </collision>
+    <xacro:box_inertial m="${base_mass}" x="0.07" y="0.07" z="0.035" cx="0" cy="0" cz="0.0175"/>
+  </link>
+
+  <!-- Pan basligi (govde) -->
+  <joint name="pan_joint" type="revolute">
+    <parent link="base_link"/>
+    <child link="pan_link"/>
+    <origin xyz="0 0 ${0.035*s}" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.0" upper="3.0" effort="500" velocity="1.5"/>
+    <dynamics damping="5.0" friction="0.0"/>
+  </joint>
+
+  <link name="pan_link">
+    <xacro:mesh_visual file="pan.dae"/>
+    <collision>
+      <origin xyz="${-0.00475*s} 0 ${0.0247*s}" rpy="0 0 0"/>
+      <geometry><box size="${0.0965*s} ${0.086*s} ${0.0494*s}"/></geometry>
+    </collision>
+    <xacro:box_inertial m="${pan_mass}" x="0.0965" y="0.086" z="0.0494" cx="-0.00475" cy="0" cz="0.0247"/>
+  </link>
+
+  <!-- Namlu + sensor takimi (tilt). Eksen 0 -1 0 => pozitif aci namluyu YUKARI kaldirir -->
+  <joint name="tilt_joint" type="revolute">
+    <parent link="pan_link"/>
+    <child link="tilt_link"/>
+    <origin xyz="${0.015*s} 0 ${0.035*s}" rpy="0 0 0"/>
+    <axis xyz="0 -1 0"/>
+    <limit lower="-0.17" upper="0.70" effort="200" velocity="1.0"/>
+    <dynamics damping="2.0" friction="0.0"/>
+  </joint>
+
+  <link name="tilt_link">
+    <xacro:mesh_visual file="tilt.dae"/>
+    <collision>
+      <origin xyz="${0.041*s} 0 ${-0.002*s}" rpy="0 0 0"/>
+      <geometry><box size="${0.118*s} ${0.0266*s} ${0.022*s}"/></geometry>
+    </collision>
+    <xacro:box_inertial m="${tilt_mass}" x="0.118" y="0.0266" z="0.042" cx="0.035" cy="0" cz="0.004"/>
+  </link>
+
+  <!-- Kamera: namlu besigi ustundeki kameranin buyuk lensi -->
+  <joint name="camera_joint" type="fixed">
+    <parent link="tilt_link"/>
+    <child link="camera_link"/>
+    <origin xyz="${0.0276*s} ${0.004*s} ${0.0166*s}" rpy="0 0 0"/>
+  </joint>
+  <link name="camera_link"/>
+
+  <!-- Goruntu isleme icin optik cerceve (z ileri, x saga, y asagi) -->
+  <joint name="camera_optical_joint" type="fixed">
+    <parent link="camera_link"/>
+    <child link="camera_optical_frame"/>
+    <origin xyz="0 0 0" rpy="${-PI/2} 0 ${-PI/2}"/>
+  </joint>
+  <link name="camera_optical_frame"/>
+
+  <!-- Namlu ucu (atis / lazer cizgisi icin referans) -->
+  <joint name="muzzle_joint" type="fixed">
+    <parent link="tilt_link"/>
+    <child link="muzzle_link"/>
+    <origin xyz="${0.100*s} 0 ${0.00575*s}" rpy="0 0 0"/>
+  </joint>
+  <link name="muzzle_link"/>
+
+  <!-- ============ ROS_CONTROL ============ -->
+  <xacro:macro name="pos_transmission" params="joint">
+    <transmission name="${joint}_trans">
+      <type>transmission_interface/SimpleTransmission</type>
+      <joint name="${joint}">
+        <hardwareInterface>hardware_interface/PositionJointInterface</hardwareInterface>
+      </joint>
+      <actuator name="${joint}_motor">
+        <hardwareInterface>hardware_interface/PositionJointInterface</hardwareInterface>
+        <mechanicalReduction>1</mechanicalReduction>
+      </actuator>
+    </transmission>
+  </xacro:macro>
+  <xacro:pos_transmission joint="pan_joint"/>
+  <xacro:pos_transmission joint="tilt_joint"/>
+
+  <gazebo>
+    <plugin name="gazebo_ros_control" filename="libgazebo_ros_control.so">
+      <robotNamespace>/turret</robotNamespace>
+      <robotSimType>gazebo_ros_control/DefaultRobotHWSim</robotSimType>
+    </plugin>
+  </gazebo>
+
+  <!-- ============ KAMERA SENSORU ============ -->
+  <gazebo reference="camera_link">
+    <sensor type="camera" name="turret_camera">
+      <update_rate>${cam_rate}</update_rate>
+      <camera name="main">
+        <horizontal_fov>${cam_hfov}</horizontal_fov>
+        <image>
+          <width>${cam_width}</width>
+          <height>${cam_height}</height>
+          <format>R8G8B8</format>
+        </image>
+        <clip><near>0.02</near><far>300</far></clip>
+      </camera>
+      <plugin name="camera_controller" filename="libgazebo_ros_camera.so">
+        <robotNamespace>turret</robotNamespace>
+        <cameraName>camera</cameraName>
+        <imageTopicName>image_raw</imageTopicName>
+        <cameraInfoTopicName>camera_info</cameraInfoTopicName>
+        <frameName>camera_optical_frame</frameName>
+        <alwaysOn>true</alwaysOn>
+        <updateRate>0.0</updateRate>
+      </plugin>
+    </sensor>
+  </gazebo>
+
+</robot>

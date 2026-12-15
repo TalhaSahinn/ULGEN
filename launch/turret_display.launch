@@ -1,0 +1,10 @@
+<launch>
+  <!-- Gazebo olmadan modeli RViz'de kaydiricilarla denemek icin -->
+  <arg name="scale" default="10"/>
+  <param name="robot_description"
+         command="$(find xacro)/xacro '$(find project_ulgen)/urdf/ulgen_turret.urdf.xacro' scale:=$(arg scale)"/>
+
+  <node name="joint_state_publisher_gui" pkg="joint_state_publisher_gui" type="joint_state_publisher_gui"/>
+  <node name="robot_state_publisher" pkg="robot_state_publisher" type="robot_state_publisher"/>
+  <node name="rviz" pkg="rviz" type="rviz" args="-d $(find project_ulgen)/rviz/turret.rviz"/>
+</launch>

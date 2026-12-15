@@ -6,8 +6,20 @@ Sistem, ortamdaki kamera verisini gerçek zamanlı işleyerek düşman (kırmız
 
 ## Ekip ve Görev Dağılımı
 Bu proje 4 kişilik bir ekip tarafından geliştirilmektedir. Görev dağılımı sistemin farklı modüllerine (Mekanik Tasarım, ROS Haberleşmesi, Motor Kontrolü ve Görüntü İşleme) ayrılmıştır.
-* **Görüntü İşleme & Hedef Tespiti:** Muhammed Talha Şahin (OpenCV, Renk Maskeleme, Merkez Koordinat Hesaplama)
-* *(Diğer ekip arkadaşlarının isimlerini ve görevlerini buraya yazabilirsiniz)*
+* **Görüntü İşleme & Hedef Tespiti:** Muhammed Talha Şahin (OpenCV, Renk Maskeleme, Merkez Koordinat Hesaplama, Mod Kararı: TARAMA / TAKIP / KILITLENDI)
+* **Taret Modeli, Dünya & Ölçüm:** Berat (taret modeli, Gazebo dünyası, ölçüm kaydı, tek komutla çalıştırma, koordinasyon)
+* **Takip Kontrolü:** Sinem (görsel servo takip, tarama hareketi, motor kontrolü)
+* **Hedef Hareketi & Test Senaryoları:** Semiha (Gazebo'da hareketli hedef, test senaryoları)
+
+### Dosya sahipliği
+Proje tek bir ROS paketidir (`project_ulgen`). Herkes yalnızca kendi dosyalarını değiştirir:
+
+| Dosya / Klasör | Sorumlu |
+|---|---|
+| `scripts/dron_tespit.py`, `scripts/mod_karari.py` | Talha |
+| `urdf/ulgen_turret.urdf.xacro`, `meshes/`, `model_src/`, `tools/`, `worlds/`, `config/`, `rviz/`, `launch/turret_*.launch`, `scripts/olcum_kaydi.py`, `launch/ulgen.launch`, `msg/` | Berat |
+| `scripts/takip_karar.py` | Sinem |
+| `scripts/drone_hareketi.py`, `launch/senaryo.launch` | Semiha |
 
 ## Kullanılan Teknolojiler
 * **İşletim Sistemi:** Ubuntu 20.04 (WSL/VirtualBox)
@@ -34,10 +46,10 @@ Projeyi kendi bilgisayarınızda çalıştırmak için aşağıdaki adımları s
 **1. ROS Çalışma Alanına Geçin:**
 ```bash
 cd ~/catkin_ws/src
-````
+```
 **2. Projeyi Klonlayın:**
 ```bash
-git clone [https://github.com/Talhasahinn/ULGEN.git](https://github.com/Talhasahinn/ULGEN.git) project_ulgen
+git clone https://github.com/TalhaSahinn/ULGEN.git project_ulgen
 ```
 **3. Gerekli İzinleri Verin**
 ```bash
@@ -54,3 +66,60 @@ source devel/setup.bash
 ```bash
 roslaunch project_ulgen gazebo.launch
 ```
+
+---
+
+## Taret Simülasyonu
+
+Gerekli paketler (bir kez):
+```bash
+sudo apt install ros-noetic-gazebo-ros-pkgs ros-noetic-gazebo-ros-control \
+  ros-noetic-ros-controllers ros-noetic-joint-state-publisher-gui ros-noetic-xacro \
+  ros-noetic-cv-bridge python3-opencv
+```
+
+Çalıştırma:
+```bash
+# Modeli RViz'de kaydırıcılarla görmek:
+roslaunch project_ulgen turret_display.launch
+
+# Gazebo'da taret + kırmızı test hedefi:
+roslaunch project_ulgen turret_gazebo.launch          # rviz:=true ile RViz de açılır
+
+# Tareti elle döndürmek (radyan):
+rostopic pub -1 /turret/pan_controller/command  std_msgs/Float64 "data: 0.5"
+rostopic pub -1 /turret/tilt_controller/command std_msgs/Float64 "data: 0.3"
+
+# Taret kamerasının görüntüsü:
+rosrun rqt_image_view rqt_image_view /turret/camera/image_raw
+```
+
+### Topic sözleşmesi
+
+| Topic | Tip | Yayınlayan → Dinleyen |
+|---|---|---|
+| `/turret/camera/image_raw` | sensor_msgs/Image | Gazebo → dron_tespit.py |
+| `/turret/target` | project_ulgen/TargetInfo | dron_tespit.py → mod_karari.py, takip_karar.py |
+| `/turret/pan_controller/command` | std_msgs/Float64 | takip_karar.py → Gazebo (+ = sola) |
+| `/turret/tilt_controller/command` | std_msgs/Float64 | takip_karar.py → Gazebo (+ = yukarı) |
+| `/turret/joint_states` | sensor_msgs/JointState | Gazebo → takip_karar.py |
+| `/turret/state` | std_msgs/String | mod_karari.py → herkes (TARAMA/TAKIP/KILITLENDI) |
+| `/gazebo/set_model_state` | gazebo_msgs/ModelState | drone_hareketi.py → Gazebo (model adı: `hedef`) |
+
+`TargetInfo` mesajı `msg/TargetInfo.msg` içinde tanımlıdır. Python'da: `from project_ulgen.msg import TargetInfo`
+
+### Model notları
+- Taret modeli `model_src/ulgen_kamerali.glb` dosyasından üretildi. Model değişirse:
+  `python3 tools/split_glb.py model_src/ulgen_kamerali.glb meshes` (gerekli: `pip3 install trimesh`)
+- Kamera namlu beşiğinin üstüne sabittir, namluyla birlikte döner (ayrı eklemi yoktur).
+- GLB modeli ~17 cm; URDF'te `scale` argümanıyla 10 kat büyütülür (~1.7 m).
+- Eklem limitleri: pan ±3.0 rad, tilt −0.17 … +0.70 rad.
+- Pozisyon kontrolcüsü verilen açıya anında atlar; yumuşak hareket için kontrolcü adım başına açı değişimini sınırlamalıdır.
+- Namlu ucu, kamera görüntüsünde merkezin biraz altında küçük koyu gri bir alan olarak görünür. Bu normaldir.
+
+## Git kuralları
+- `main` dalına doğrudan push yapılmaz. Herkes kendi dalında çalışır (`berat/turret-model`, `sinem/control` …) ve Pull Request açar.
+- Herkes yalnızca kendi dosyalarını değiştirir. `CMakeLists.txt` ve `package.xml` ortaktır: değiştirmeden önce ekibe haber verin.
+
+## Lisans
+MIT

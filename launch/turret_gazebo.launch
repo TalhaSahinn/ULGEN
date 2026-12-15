@@ -1,0 +1,32 @@
+<launch>
+  <arg name="scale" default="10"/>
+  <arg name="world" default="$(find project_ulgen)/worlds/turret.world"/>
+  <arg name="gui"   default="true"/>
+  <arg name="rviz"  default="false"/>
+
+  <!-- Gazebo -->
+  <include file="$(find gazebo_ros)/launch/empty_world.launch">
+    <arg name="world_name" value="$(arg world)"/>
+    <arg name="gui" value="$(arg gui)"/>
+    <arg name="paused" value="false"/>
+    <arg name="use_sim_time" value="true"/>
+  </include>
+
+  <!-- Model -->
+  <param name="robot_description"
+         command="$(find xacro)/xacro '$(find project_ulgen)/urdf/ulgen_turret.urdf.xacro' scale:=$(arg scale)"/>
+  <node name="spawn_turret" pkg="gazebo_ros" type="spawn_model" output="screen"
+        args="-urdf -param robot_description -model ulgen_turret"/>
+
+  <!-- Kontrolculer -->
+  <rosparam file="$(find project_ulgen)/config/turret_controllers.yaml" command="load"/>
+  <node name="controller_spawner" pkg="controller_manager" type="spawner" ns="/turret" output="screen"
+        args="joint_state_controller pan_controller tilt_controller"/>
+
+  <!-- TF -->
+  <node name="robot_state_publisher" pkg="robot_state_publisher" type="robot_state_publisher">
+    <remap from="joint_states" to="/turret/joint_states"/>
+  </node>
+
+  <node if="$(arg rviz)" name="rviz" pkg="rviz" type="rviz" args="-d $(find project_ulgen)/rviz/turret.rviz"/>
+</launch>
