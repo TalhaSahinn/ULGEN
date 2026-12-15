@@ -11,7 +11,7 @@ class Dron_tespit:
   def __init__(self):
     self.bridge=CvBridge()
     self.image_sub = rospy.Subscriber(
-      "/robot/kamera/image_raw",
+      "/turret/camera/image_raw",
       Image,
       self.image_callback,
       queue_size = 1
