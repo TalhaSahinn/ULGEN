@@ -100,6 +100,7 @@ rosrun rqt_image_view rqt_image_view /turret/camera/image_raw
 |---|---|---|
 | `/turret/camera/image_raw` | sensor_msgs/Image | Gazebo → dron_tespit.py |
 | `/turret/target` | project_ulgen/TargetInfo | dron_tespit.py → mod_karari.py, takip_karar.py |
+| `/ulgen/target_coords_list` | geometry_msgs/PoseArray | dron_tespit.py → ekip / kontrol |
 | `/turret/pan_controller/command` | std_msgs/Float64 | takip_karar.py → Gazebo (+ = sola) |
 | `/turret/tilt_controller/command` | std_msgs/Float64 | takip_karar.py → Gazebo (+ = yukarı) |
 | `/turret/joint_states` | sensor_msgs/JointState | Gazebo → takip_karar.py |
