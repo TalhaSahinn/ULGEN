@@ -100,6 +100,7 @@ rosrun rqt_image_view rqt_image_view /turret/camera/image_raw
 |---|---|---|
 | `/turret/camera/image_raw` | sensor_msgs/Image | Gazebo → dron_tespit.py |
 | `/turret/target` | project_ulgen/TargetInfo | dron_tespit.py → mod_karari.py, takip_karar.py |
+| `/ulgen/target_coords_list` | geometry_msgs/PoseArray | dron_tespit.py → ekip / kontrol |
 | `/turret/pan_controller/command` | std_msgs/Float64 | takip_karar.py → Gazebo (+ = sola) |
 | `/turret/tilt_controller/command` | std_msgs/Float64 | takip_karar.py → Gazebo (+ = yukarı) |
 | `/turret/joint_states` | sensor_msgs/JointState | Gazebo → takip_karar.py |
@@ -107,7 +108,7 @@ rosrun rqt_image_view rqt_image_view /turret/camera/image_raw
 | `/gazebo/set_model_state` | gazebo_msgs/ModelState | drone_hareketi.py → Gazebo (model adı: `hedef`) |
 
 `TargetInfo` mesajı `msg/TargetInfo.msg` içinde tanımlıdır. Python'da: `from project_ulgen.msg import TargetInfo`
-
+`/ulgen/target_coords_list` formatı: Alanı `> 500` px olan kırmızı hedefler büyükten küçüğe sıralı gelir (`poses[0]` en büyük). `position.x` ve `position.y` normalize merkez hatası (`[-1, 1]`), `position.z` kontur alanıdır; hedef yoksa yayın yapılmaz.
 ### Model notları
 - Taret modeli `model_src/ulgen_kamerali.glb` dosyasından üretildi. Model değişirse:
   `python3 tools/split_glb.py model_src/ulgen_kamerali.glb meshes` (gerekli: `pip3 install trimesh`)
