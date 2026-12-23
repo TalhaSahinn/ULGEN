@@ -3,6 +3,7 @@ import rospy
 from sensor_msgs.msg import Image
 from geometry_msgs.msg import PoseArray , Pose
 from cv_bridge import CvBridge
+from project_ulgen.msg import TargetInfo
 import cv2
 import numpy as np
 
@@ -16,6 +17,13 @@ class Dron_tespit:
       "/ulgen/target_coords_list",
       PoseArray,
       queue_size = 1,
+    )
+
+    self.target_info_pub = rospy.Publisher(
+      "/turret/target",
+      TargetInfo,
+      queue_size = 1
+
     )
 
 
@@ -53,7 +61,7 @@ class Dron_tespit:
     hedefler = []
     for cnt in contours:
       area = cv2.contourArea(cnt)
-      if area <= 500:
+      if area <= 100:
         continue
 
       M = cv2.moments(cnt)
@@ -109,6 +117,20 @@ class Dron_tespit:
 
       cv2.circle(frame, (cx,cy), 6, (255,0,0) ,-1)
       cv2.rectangle(frame, (x,y), (x+w, y+ h_box), (0,255,0),2)
+
+      target_msg = TargetInfo()
+      target_msg.detected = True
+      target_msg.error_x = float(en_buyuk["err_x"])
+      target_msg.error_y = float(-en_buyuk["err_y"])
+      target_msg.area = float(en_buyuk["area"])
+      target_msg.header.stamp = msg.header.stamp
+    else:
+      target_msg = TargetInfo()
+      target_msg.detected = False
+      target_msg.error_x = 0.0
+      target_msg.error_y = 0.0
+      target_msg.header.stamp = msg.header.stamp
+    self.target_info_pub.publish(target_msg)
 
     cv2.putText(
       frame,

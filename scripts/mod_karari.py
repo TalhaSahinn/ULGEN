@@ -12,7 +12,7 @@ class ModKarari:
     self.unlock_tol_y = float(rospy.get_param("~unlock_tol_y",0.26))
     self.unlock_frames_req = int(rospy.get_param("~unlock_frames", 5))
     self.ema_alpha = float(rospy.get_param("~ema_alpha", 0.4))
-    self.min_area = float(rospy.get_param("~min_area",500.0))
+    self.min_area = float(rospy.get_param("~min_area",100.0))
     self.lock_frames_req = int(rospy.get_param("~lock_frames", 5))
     self.lost_timeout = float(rospy.get_param("~lost_timeout", 0.5))
     publish_rate = float(rospy.get_param("~publish_rate", 20.0))
@@ -20,7 +20,9 @@ class ModKarari:
     self.unlock_count = 0
     self.filt_x = None
     self.filt_y = None
-
+    self.last_seen = rospy.Time(0)
+    self.lock_count = 0
+    self.state = "TARAMA"
 
     self.state_pub = rospy.Publisher("/turret/state",String, queue_size = 1)
     rospy.Subscriber(
@@ -30,9 +32,6 @@ class ModKarari:
       queue_size = 1
 
     )
-    self.last_seen = rospy.Time(0)
-    self.lock_count = 0
-    self.state = "TARAMA"
 
     rospy.Timer(rospy.Duration(1.0 / max(publish_rate,1.0)),self.timer_cb)
 
@@ -65,7 +64,9 @@ class ModKarari:
         if self.unlock_count >= self.unlock_frames_req:
           self.state = "TAKIP"
           self.lock_count = 0
-          self.unlcok_count = 0
+          self.unlock_count = 0
+          self.filt_x = None
+          self.filt_y = None
 
     else:
       if in_lock:
