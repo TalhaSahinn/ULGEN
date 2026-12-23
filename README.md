@@ -99,8 +99,8 @@ rosrun rqt_image_view rqt_image_view /turret/camera/image_raw
 | Topic | Tip | Yayınlayan → Dinleyen |
 |---|---|---|
 | `/turret/camera/image_raw` | sensor_msgs/Image | Gazebo → dron_tespit.py |
-| `/turret/target` | project_ulgen/TargetInfo | dron_tespit.py → mod_karari.py, takip_karar.py |
-| `/ulgen/target_coords_list` | geometry_msgs/PoseArray | dron_tespit.py → ekip / kontrol |
+| `/turret/target` | project_ulgen/TargetInfo | dron_tespit.py → takip_karar.py |
+| `/ulgen/target_coords_list` | geometry_msgs/PoseArray | dron_tespit.py → mod_karari.py, ekip / kontrol |
 | `/turret/pan_controller/command` | std_msgs/Float64 | takip_karar.py → Gazebo (+ = sola) |
 | `/turret/tilt_controller/command` | std_msgs/Float64 | takip_karar.py → Gazebo (+ = yukarı) |
 | `/turret/joint_states` | sensor_msgs/JointState | Gazebo → takip_karar.py |
@@ -109,6 +109,7 @@ rosrun rqt_image_view rqt_image_view /turret/camera/image_raw
 
 `TargetInfo` mesajı `msg/TargetInfo.msg` içinde tanımlıdır. Python'da: `from project_ulgen.msg import TargetInfo`
 `/ulgen/target_coords_list` formatı: Alanı `> 500` px olan kırmızı hedefler büyükten küçüğe sıralı gelir (`poses[0]` en büyük). `position.x` ve `position.y` normalize merkez hatası (`[-1, 1]`), `position.z` kontur alanıdır; hedef yoksa yayın yapılmaz.
+- **`mod_karari.py` notu:** `/ulgen/target_coords_list` okuyup `/turret/state` yayınlar; EMA yumuşatma (`0.4`), histerezis (`tol_x/y=0.20`, `unlock_tol_x/y=0.26`) ve frame sayacı (`5`) aktif.
 
 ### Mod Karar Düğümü (`scripts/mod_karari.py`)
 Hedef tespiti çıktısına göre taret durumunu (`TARAMA` / `TAKIP` / `KILITLENDI`) yönetir ve `/turret/state` (`std_msgs/String`) topic'ine yayınlar.
