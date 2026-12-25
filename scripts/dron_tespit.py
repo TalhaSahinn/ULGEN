@@ -13,7 +13,7 @@ class Dron_tespit:
     self.bridge=CvBridge()
 
     self.targets_pub = rospy.Publisher(
-      "ulgen/target_coords_list",
+      "/ulgen/target_coords_list",
       PoseArray,
       queue_size = 1,
     )
