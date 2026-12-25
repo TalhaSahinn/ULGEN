@@ -108,7 +108,7 @@ rosrun rqt_image_view rqt_image_view /turret/camera/image_raw
 | `/gazebo/set_model_state` | gazebo_msgs/ModelState | drone_hareketi.py → Gazebo (model adı: `hedef`) |
 
 `TargetInfo` mesajı `msg/TargetInfo.msg` içinde tanımlıdır. Python'da: `from project_ulgen.msg import TargetInfo`
-`/ulgen/target_coords_list` formatı: Alanı `> 500` px olan kırmızı hedefler büyükten küçüğe sıralı gelir (`poses[0]` en büyük). `position.x` ve `position.y` normalize merkez hatası (`[-1, 1]`), `position.z` kontur alanıdır; hedef yoksa yayın yapılmaz.
+`/ulgen/target_coords_list` formatı: Alanı `> 100` px olan kırmızı hedefler büyükten küçüğe sıralı gelir (`poses[0]` en büyük). `position.x` ve `position.y` normalize merkez hatası (`[-1, 1]`), `position.z` kontur alanıdır; hedef yoksa yayın yapılmaz.
 - **`mod_karari.py` notu:** `/ulgen/target_coords_list` okuyup `/turret/state` yayınlar; EMA yumuşatma (`0.4`), histerezis (`tol_x/y=0.20`, `unlock_tol_x/y=0.26`) ve frame sayacı (`5`) aktif.
 
 ### Mod Karar Düğümü (`scripts/mod_karari.py`)
