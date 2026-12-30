@@ -7,7 +7,17 @@ from gazebo_msgs.msg import ModelState
 def hedef_konumu(senaryo, t, hiz):
     """Senaryoya ve zamana gore hedefin (x, y, z) konumunu dondurur."""
     if senaryo == 1:
+        # Sabit hedef: biraz sagda ve yukarida durur
         return (8.0, 1.0, 1.5)
+
+    if senaryo == 2:
+        # Dairesel ucus: merkez (8, 0, 2), yaricap 2 m
+        R = 2.0
+        w = hiz / R                      # donus hizi (rad/s)
+        y = R * math.cos(w * t)
+        z = 2.0 + R * math.sin(w * t)
+        return (8.0, y, z)
+
     return (8.0, 0.0, 1.5)   # diger senaryolari sonra yazacagiz
 
 
@@ -50,3 +60,5 @@ while not rospy.is_shutdown():
         dongu.sleep()
     except rospy.ROSTimeMovedBackwardsException:
         pass                        # Reset sirasinda uyku bozulur; devam et
+    except rospy.ROSInterruptException:
+        break                       # Ctrl+C: sessizce kapan
