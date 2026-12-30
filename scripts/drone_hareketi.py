@@ -7,7 +7,7 @@ from gazebo_msgs.msg import ModelState
 def hedef_konumu(senaryo, t, hiz):
     """Senaryoya ve zamana gore hedefin (x, y, z) konumunu dondurur."""
     if senaryo == 1:
-        # Sabit hedef: biraz sagda ve yukarida durur
+        # Sabit hedef: biraz solda ve yukarida durur (+y = sol)
         return (8.0, 1.0, 1.5)
 
     if senaryo == 2:
@@ -16,6 +16,13 @@ def hedef_konumu(senaryo, t, hiz):
         w = hiz / R                      # donus hizi (rad/s)
         y = R * math.cos(w * t)
         z = 2.0 + R * math.sin(w * t)
+        return (8.0, y, z)
+
+    if senaryo == 3:
+        # Sekiz rotasi: yatayda 3 m, dikeyde 1 m ve iki kat hizli salinim
+        w = hiz / 3.0
+        y = 3.0 * math.sin(w * t)
+        z = 2.0 + 1.0 * math.sin(2.0 * w * t)
         return (8.0, y, z)
 
     return (8.0, 0.0, 1.5)   # diger senaryolari sonra yazacagiz
