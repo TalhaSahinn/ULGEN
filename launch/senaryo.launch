@@ -4,6 +4,7 @@
   <arg name="hiz"     default="1.0"/>
   <arg name="gui"     default="true"/>
   <arg name="rviz"    default="false"/>
+  <arg name="dosya"   default="$(env HOME)/olcum.csv"/>
 
   <!-- Gazebo, taret modeli ve kontrolculer (Berat) -->
   <include file="$(find project_ulgen)/launch/turret_gazebo.launch">
@@ -22,5 +23,10 @@
   <node name="drone_hareketi" pkg="project_ulgen" type="drone_hareketi.py" output="screen">
     <param name="senaryo" value="$(arg senaryo)"/>
     <param name="hiz"     value="$(arg hiz)"/>
+  </node>
+   <!-- ölcüm kaydi berat :) -->
+  <node name="olcum_kaydi" pkg="project_ulgen" type="olcum_kaydi.py" output="screen">
+    <param name="dosya" value="$(arg dosya)"/>
+    
   </node>
 </launch>
