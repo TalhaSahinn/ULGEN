@@ -1,0 +1,26 @@
+<launch>
+  <!-- Kullanim: roslaunch project_ulgen senaryo.launch senaryo:=2 hiz:=1.0 -->
+  <arg name="senaryo" default="2"/>
+  <arg name="hiz"     default="1.0"/>
+  <arg name="gui"     default="true"/>
+  <arg name="rviz"    default="false"/>
+
+  <!-- Gazebo, taret modeli ve kontrolculer (Berat) -->
+  <include file="$(find project_ulgen)/launch/turret_gazebo.launch">
+    <arg name="gui"  value="$(arg gui)"/>
+    <arg name="rviz" value="$(arg rviz)"/>
+  </include>
+
+  <!-- Hedef tespiti ve mod karari (Talha) -->
+  <node name="dron_tespit" pkg="project_ulgen" type="dron_tespit.py" output="screen"/>
+  <node name="mod_karari"  pkg="project_ulgen" type="mod_karari.py"  output="screen"/>
+
+  <!-- Takip (Sinem) -->
+  <node name="takip_karar" pkg="project_ulgen" type="takip_karar.py" output="screen"/>
+
+  <!-- Hedef hareketi (Semiha) -->
+  <node name="drone_hareketi" pkg="project_ulgen" type="drone_hareketi.py" output="screen">
+    <param name="senaryo" value="$(arg senaryo)"/>
+    <param name="hiz"     value="$(arg hiz)"/>
+  </node>
+</launch>
